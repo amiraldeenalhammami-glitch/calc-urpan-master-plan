@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "System user information and status",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "status": { "type": "string", "enum": ["active", "inactive", "pending"] },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLogin": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "status", "role"]
+    },
+    "Project": {
+      "title": "Urban Project",
+      "description": "Stored project calculation state",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "userId": { "type": "string" },
+        "state": { "type": "object", "description": "The CalculatorState object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "userId", "state"]
+    },
+    "SubscriptionRequest": {
+      "title": "Subscription Request",
+      "description": "Manual subscription submission data",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "accountName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "processed"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "accountName", "status"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profile document"
+    },
+    "projects/{projectId}": {
+      "schema": "Project",
+      "description": "Individual project studies"
+    },
+    "subscriptionRequests/{requestId}": {
+      "schema": "SubscriptionRequest",
+      "description": "Requests for activation via Sham Cash"
+    }
+  }
+}

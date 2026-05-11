@@ -1,0 +1,81 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    @apply font-sans bg-[#F0F2F5] text-[#1A1C1E] antialiased;
+  }
+}
+
+/* Luxury Range Input Styling */
+input[type='range'] {
+  -webkit-appearance: none;
+  @apply bg-transparent h-6 cursor-pointer;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  @apply w-full h-1.5 bg-slate-200 rounded-full transition-all duration-300;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  @apply h-5 w-5 rounded-full bg-slate-900 border-2 border-white shadow-lg -mt-[7px] transition-all hover:scale-125 hover:bg-indigo-600 active:scale-100;
+}
+
+/* Glass & Blueprint Utilities */
+.glass {
+  @apply bg-white/70 backdrop-blur-2xl border border-white/50 shadow-sm;
+}
+
+.blueprint-grid {
+  background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+
+.shadow-3xl {
+  box-shadow: 0 35px 60px -15px rgba(30, 27, 75, 0.3);
+}
+
+/* Custom Scrollbar for modern look */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-300 rounded-full hover:bg-indigo-400 transition-colors;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: white !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .report-page {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    padding: 15mm !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: white !important;
+    page-break-after: always;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .blueprint-grid {
+    background-image: none !important;
+  }
+}

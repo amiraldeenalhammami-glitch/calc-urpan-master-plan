@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperOwner() {
+      return isSignedIn() && 
+             (request.auth.token.email.lower() == 'alhammamiahed@gmail.com' || 
+              request.auth.uid == 'alhammamiahed_gmail_com'); // Fallback for manual IDs
+    }
+
+    function getUserData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function userExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function isAdmin() {
+      return isSuperOwner() || (isSignedIn() && userExists(request.auth.uid) && getUserData(request.auth.uid).get('role', 'user') == 'admin');
+    }
+
+    function isSubAdmin() {
+      return isSuperOwner() || (isSignedIn() && userExists(request.auth.uid) && (getUserData(request.auth.uid).get('role', 'user') in ['admin', 'subadmin']));
+    }
+
+    function isActive() {
+      return isSuperOwner() || (isSignedIn() && userExists(request.auth.uid) && getUserData(request.auth.uid).get('status', 'pending') == 'active');
+    }
+
+    // Validation
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // User Profiles
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      // Reading: Self or Admins
+      allow get: if isSignedIn() && (request.auth.uid == userId || isSubAdmin());
+      
+      // Listing: Admins/Subadmins only
+      allow list: if isSubAdmin() || (isSignedIn() && resource.data.email == request.auth.token.email);
+
+      // Creating:
+      // 1. SuperOwner/Admins can create anyone
+      // 2. User can create their initial profile (must be 'user' and 'pending')
+      allow create: if (
+        isSuperOwner() || 
+        isSubAdmin() ||
+        (request.auth.uid == userId && incoming().role == 'user' && incoming().status == 'pending')
+      );
+
+      // Updating:
+      // 1. Super Admin can update anyone
+      // 2. Sub Admin can update only 'user' role and cannot change the role
+      // 3. Ordinary users can update their own data (but cannot change role/status)
+      allow update: if (
+        isAdmin() ||
+        (isSubAdmin() && existing().role == "user" && incoming().role == "user") ||
+        (request.auth.uid == userId && 
+         incoming().role == existing().role && 
+         incoming().status == existing().status)
+      );
+
+      // Deleting: 
+      // 1. Super Admin can delete anyone
+      // 2. Sub Admin can delete only 'user' role
+      allow delete: if (
+        isAdmin() ||
+        (isSubAdmin() && existing().role == "user")
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Projects
+    // -------------------------------------------------------------------------
+    match /projects/{projectId} {
+      // Create: Owner, Admin, or Active User
+      allow create: if isSignedIn() && (
+        isSuperOwner() || 
+        isSubAdmin() || 
+        (isActive() && incoming().userId == request.auth.uid)
+      );
+
+      // Read/Update/Delete: Owner, Admin, or Assigned User
+      allow get, update, delete: if isSignedIn() && (
+        isSuperOwner() || 
+        isSubAdmin() || 
+        resource.data.userId == request.auth.uid
+      );
+      
+      // List: Owner or Admin
+      allow list: if isSignedIn() && (
+        isSuperOwner() || 
+        isSubAdmin() || 
+        resource.data.userId == request.auth.uid
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Subscription Requests (Audit)
+    // -------------------------------------------------------------------------
+    match /subscriptionRequests/{requestId} {
+      allow create: if true; // Public can request
+      allow read, update, delete: if isSubAdmin();
+    }
+
+    // Connection checks
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
